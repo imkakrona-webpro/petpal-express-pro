@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PetPal Express Pro - Live Confirm Password, Clean Auth & Reset Password</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --primary-dark: #312e81;
+      --accent: #ec4899;
+      --success: #059669;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --bg-grad-1: #e0e7ff;
+      --bg-grad-2: #f8fafc;
+      --bg-grad-3: #fce7f3;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-elevated: #f1f5f9;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --border: #e2e8f0;
+      --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    }
+
+    body.dark-mode {
+      --primary: #818cf8;
+      --primary-light: #1e293b;
+      --primary-dark: #c7d2fe;
+      --accent: #f472b6;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --danger: #f87171;
+      --bg-grad-1: #0b1120;
+      --bg-grad-2: #111827;
+      --bg-grad-3: #1e1b4b;
+      --surface: #1e293b;
+      --surface-soft: #0f172a;
+      --surface-elevated: #334155;
+      --text-main: #f8fafc;
+      --text-sub: #cbd5e1;
+      --border: #334155;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", "Khmer OS Battambang", Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 50%, var(--bg-grad-3) 100%);
+      color: var(--text-main);
+      padding: 20px;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .auth-gate {
+      max-width: 520px;
+      margin: 32px auto;
+    }
+
+    .auth-gate.hidden {
+      display: none;
+    }
+
+    .auth-mode-view {
+      display: none;
+    }
+
+    .auth-mode-view.active {
+      display: block;
+    }
+
+    .card-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .gate-heading {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .gate-desc {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      color: var(--text-sub);
+    }
+
+    .field-group {
+      margin-bottom: 13px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+
+    .password-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .password-wrap .input-box {
+      padding-right: 44px;
+    }
+
+    .btn-eye-toggle {
+      position: absolute;
+      right: 10px;
+      background: transparent;
+      border: none;
+      color: var(--text-sub);
+      font-size: 16px;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .match-status-msg {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      min-height: 18px;
+    }
+
+    .match-status-msg.match-ok {
+      color: var(--success);
+    }
+
+    .match-status-msg.match-err {
+      color: var(--danger);
+    }
+
+    .input-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      font-size: 13.5px;
+      outline: none;
+    }
+
+    .input-box:focus {
+      border-color: var(--primary);
+    }
+
+    .auth-btn-row {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 520px) {
+      .auth-btn-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-gmail {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-gmail:hover {
+      background: var(--surface-elevated);
+    }
+
+    .btn-reset-pass {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(217, 119, 6, 0.45);
+      background: rgba(217, 119, 6, 0.14);
+      color: var(--warning);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-reset-pass:hover {
+      background: rgba(217, 119, 6, 0.24);
+    }
+
+    .switch-auth-box {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .btn-switch-mode {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .reset-box-panel {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+    }
+
+    .reset-box-panel.open {
+      display: block;
+    }
+
+    .avatar-selector {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .ava-opt {
+      border: 2px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 8px 4px;
+      text-align: center;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .ava-opt.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .custom-avatar-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    .avatar-preview-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar-preview-badge img,
+    .user-badge-ava img,
+    .quick-list-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .btn-gradient {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5, #ec4899);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .quick-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .mini-ava-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary-light);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: none;
+    }
+
+    .app-shell.active {
+      display: block;
+    }
+
+    .top-navbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 14px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .user-badge-ava {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: var(--primary-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .live-clock-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .nav-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-btn.theme-btn {
+      background: var(--surface-elevated);
+      color: var(--text-main);
+    }
+
+    .pill-btn.profile {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-color: var(--border);
+    }
+
+    .pill-btn.sound-on {
+      background: rgba(5, 150, 105, 0.15);
+      color: var(--success);
+    }
+
+    .pill-btn.sound-off {
+      background: rgba(220, 38, 38, 0.15);
+      color: var(--danger);
+    }
+
+    .pill-btn.logout {
+      background: rgba(220, 38, 38, 0.12);
+      color: var(--danger);
+    }
+
+    .profile-exclusive {
+      display: none;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .profile-exclusive.active {
+      display: block;
+    }
+
+    .workspace-grid.hidden-for-profile {
+      display: none;
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .tabs-bar {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .tab-item {
+      padding: 10px 6px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .tab-item.active {
+      background: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
+    }
+
+    .alarm-strip {
+      display: none;
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 13px 18px;
+      margin-bottom: 16px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .alarm-strip.ringing {
+      display: flex;
+    }
+
+    .btn-stop-ring {
+      background: #ffffff;
+      color: #dc2626;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .view-page {
+      display: none;
+    }
+
+    .view-page.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sub-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 0 0 12px;
+      color: var(--text-main);
+    }
+
+    .hero-box {
+      background: var(--primary-light);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+
+    .pet-choice {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .pet-choice.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .big-timer-readout {
+      font-size: 52px;
+      font-weight: 800;
+      text-align: center;
+      color: var(--primary);
+      letter-spacing: 2px;
+      margin: 8px 0;
+    }
+
+    .big-timer-readout.urgent {
+      color: var(--danger);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: var(--surface-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 14px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #4f46e5, #ec4899);
+      transition: width 0.4s ease;
+    }
+
+    .timer-ctrl-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn-ctrl {
+      padding: 9px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-ctrl.primary {
+      background: #4f46e5;
+      color: #ffffff;
+      border-color: #4f46e5;
+    }
+
+    .analytics-metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    .task-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .task-row.done {
+      background: rgba(5, 150, 105, 0.14);
+      text-decoration: line-through;
+      color: var(--success);
+    }
+
+    .action-banner-btn {
+      width: 100%;
+      padding: 12px 15px;
+      border: none;
+      border-radius: 13px;
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+      cursor: pointer;
+    }
+
+    .bg-blue { background: #2563eb; }
+    .bg-green { background: #059669; }
+    .bg-orange { background: #ea580c; }
+    .bg-purple { background: #7c3aed; }
+
+    .bar-chart-row {
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+
+    .bar-bg {
+      height: 10px;
+      background: var(--surface-elevated);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .bar-val {
+      height: 100%;
+      background: #4f46e5;
+    }
+
+    .pager-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-nav-step {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: none;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-nav-step.prev {
+      background: var(--surface-elevated);
+      color: var(--text-main);
+    }
+
+    .btn-nav-step.next {
+      background: #4f46e5;
+      color: #ffffff;
+    }
+
+    .btn-nav-step:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-mini {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #4f46e5;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-mini.danger {
+      background: rgba(220, 38, 38, 0.16);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+  <!-- 1. AUTH GATE -->
+  <div class="auth-gate" id="authGate">
+    <!-- LOGIN VIEW ONLY -->
+    <div class="card-shell auth-mode-view active" id="loginView">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h1 class="gate-heading" style="margin:0;">📧 ចូលប្រើគណនី (Gmail Log In)</h1>
+        <button class="pill-btn theme-btn" onclick="toggleThemeMode()">🌓 Theme</button>
+      </div>
+      <p class="gate-desc">បញ្ចូល Gmail និង Password (គណនីគំរូ៖ <code>rosa@gmail.com</code> / <code>123456</code>)</p>
+
+      <div class="field-group">
+        <label for="loginGmailInput">អាសយដ្ឋាន Gmail</label>
+        <input type="email" id="loginGmailInput" class="input-box" placeholder="ឧទាហរណ៍៖ rosa@gmail.com" />
+      </div>
+
+      <div class="field-group">
+        <label for="loginPasswordInput">ពាក្យសម្ងាត់ (Password)</label>
+        <div class="password-wrap">
+          <input type="password" id="loginPasswordInput" class="input-box" placeholder="បញ្ចូល Password..." />
+          <button type="button" class="btn-eye-toggle" onclick="togglePasswordVisibility('loginPasswordInput', this)" title="បង្ហាញ/លាក់ Password">👁️</button>
+        </div>
+      </div>
+
+      <div class="auth-btn-row">
+        <button type="button" class="btn-gmail" onclick="loginWithGmailInput()">
+          <span>📧</span>
+          <span>Log in with Gmail</span>
+        </button>
+        <button type="button" class="btn-reset-pass" onclick="toggleResetPasswordPanel()">
+          <span>🔑</span>
+          <span>Reset Password</span>
+        </button>
+      </div>
+
+      <!-- RESET PASSWORD PANEL -->
+      <div class="reset-box-panel" id="resetPasswordPanel">
+        <div class="section-title" style="margin-bottom:8px;">🔑 កំណត់ Password ថ្មី (Reset Password)</div>
+        <div class="field-group" style="margin-bottom:10px;">
+          <label for="resetGmailInput">Gmail ដែលត្រូវកំណត់ Password ថ្មី</label>
+          <input type="email" id="resetGmailInput" class="input-box" placeholder="ឧទាហរណ៍៖ rosa@gmail.com" />
+        </div>
+        <div class="field-group" style="margin-bottom:10px;">
+          <label for="resetNewPasswordInput">Password ថ្មី (យ៉ាងតិច 4 តួ)</label>
+          <div class="password-wrap">
+            <input type="password" id="resetNewPasswordInput" class="input-box" placeholder="បញ្ចូល Password ថ្មី..." />
+            <button type="button" class="btn-eye-toggle" onclick="togglePasswordVisibility('resetNewPasswordInput', this)" title="បង្ហាញ/លាក់ Password">👁️</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-mini" style="flex:1; padding:10px;" onclick="confirmResetPassword()">
+            ✅ រក្សាទុក Password ថ្មី
+          </button>
+          <button type="button" class="btn-ctrl" onclick="toggleResetPasswordPanel(false)">
+            បិទ
+          </button>
+        </div>
+      </div>
+
+      <div class="switch-auth-box">
+        <span>មិនទាន់មានគណនីមែនទេ?</span>
+        <button type="button" class="btn-switch-mode" onclick="switchAuthMode('register')">
+          ➕ Create Account
+        </button>
+      </div>
+
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+        <div class="section-title">⚡ គណនីដែលមានស្រាប់</div>
+        <div id="gateSavedAccounts"></div>
+      </div>
+    </div>
+
+    <!-- CREATE ACCOUNT VIEW ONLY -->
+    <div class="card-shell auth-mode-view" id="registerView">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <h2 class="gate-heading" style="margin:0;">➕ បង្កើតគណនីថ្មី (Create Account)</h2>
+        <button type="button" class="btn-switch-mode" onclick="switchAuthMode('login')">
+          ⬅️ Log in
+        </button>
+      </div>
+      <p class="gate-desc">បង្កើតគណនីជាមួយ Gmail Password បញ្ជាក់ Password និងរូប Profile តាមចិត្ត</p>
+
+      <div class="field-group">
+        <label for="regName">ឈ្មោះ (Name)</label>
+        <input type="text" id="regName" class="input-box" placeholder="ឧទាហរណ៍៖ Rosa" />
+      </div>
+
+      <div class="field-group">
+        <label for="regGmail">Gmail</label>
+        <input type="email" id="regGmail" class="input-box" placeholder="ឧទាហរណ៍៖ rosa@gmail.com" />
+      </div>
+
+      <div class="field-group">
+        <label for="regPassword">ពាក្យសម្ងាត់ (Password - យ៉ាងតិច 4 តួ)</label>
+        <div class="password-wrap">
+          <input type="password" id="regPassword" class="input-box" placeholder="បង្កើត Password..." oninput="updatePasswordMatchStatus()" />
+          <button type="button" class="btn-eye-toggle" onclick="togglePasswordVisibility('regPassword', this)" title="បង្ហាញ/លាក់ Password">👁️</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="regConfirmPassword">បញ្ជាក់ពាក្យសម្ងាត់ម្ដងទៀត (Confirm Password)</label>
+        <div class="password-wrap">
+          <input type="password" id="regConfirmPassword" class="input-box" placeholder="វាយ Password ដូចខាងលើម្ដងទៀត..." oninput="updatePasswordMatchStatus()" />
+          <button type="button" class="btn-eye-toggle" onclick="togglePasswordVisibility('regConfirmPassword', this)" title="បង្ហាញ/លាក់ Password">👁️</button>
+        </div>
+        <div class="match-status-msg" id="regPasswordMatchMsg"></div>
+      </div>
+
+      <div class="field-group">
+        <label for="regAge">អាយុ (Age)</label>
+        <input type="number" id="regAge" class="input-box" min="5" max="100" placeholder="ឧទាហរណ៍៖ 11" />
+      </div>
+
+      <div class="field-group">
+        <label>ជ្រើសរើសរូប Profile តាមចិត្ត (អ្វីក៏បាន)</label>
+        <div class="avatar-selector" id="regAvatarPicker">
+          <div class="ava-opt active" data-val="😎" onclick="chooseRegPreset('😎', this)">😎</div>
+          <div class="ava-opt" data-val="🌟" onclick="chooseRegPreset('🌟', this)">🌟</div>
+          <div class="ava-opt" data-val="🚀" onclick="chooseRegPreset('🚀', this)">🚀</div>
+          <div class="ava-opt" data-val="🌸" onclick="chooseRegPreset('🌸', this)">🌸</div>
+          <div class="ava-opt" data-val="🎮" onclick="chooseRegPreset('🎮', this)">🎮</div>
+          <div class="ava-opt" data-val="🐹" onclick="chooseRegPreset('🐹', this)">🐹</div>
+        </div>
+
+        <div class="custom-avatar-tools">
+          <div class="avatar-preview-badge" id="regAvatarPreview">😎</div>
+          <input
+            type="text"
+            id="regCustomEmoji"
+            class="input-box"
+            style="flex:1; min-width:120px;"
+            placeholder="វាយ Emoji ផ្ទាល់ខ្លួន..."
+            oninput="applyRegCustomEmoji(this.value)"
+          />
+          <input type="file" id="regImageFile" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event, 'reg')" />
+          <button type="button" class="btn-ctrl" onclick="document.getElementById('regImageFile').click()">
+            🖼️ ជ្រើសរូបពី PC
+          </button>
+        </div>
+      </div>
+
+      <button class="btn-gradient" onclick="createAccountAndEnterWeb()">
+        ✨ Create Account & ចូលដល់ Web
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. MAIN COMPUTER DASHBOARD -->
+  <div class="app-shell" id="mainWebApp">
+    <header class="top-navbar">
+      <div class="brand-cluster">
+        <div class="user-badge-ava" id="headerAvatar">😎</div>
+        <div>
+          <div style="font-size:17px; font-weight:800;" id="headerUserInfo">Rosa (11 ឆ្នាំ)</div>
+          <div style="font-size:12.5px; color:var(--text-sub);" id="headerGmailInfo">rosa@gmail.com</div>
+        </div>
+      </div>
+
+      <div class="live-clock-pill" id="liveRealClock">🕒 ម៉ោងបច្ចុប្បន្ន: --:--:--</div>
+
+      <div class="nav-actions">
+        <button class="pill-btn theme-btn" id="themeToggleBtn" onclick="toggleThemeMode()">🌙 Dark Mode</button>
+        <button class="pill-btn profile" onclick="openProfileOnlyView()">👤 Profile</button>
+        <button class="pill-btn sound-on" id="soundBtn" onclick="toggleAudio()">🔊 សំឡេង: បើក</button>
+        <button class="pill-btn logout" onclick="logoutToAuthGate()">🚪 ចាកចេញ</button>
+      </div>
+    </header>
+
+    <!-- PROFILE EXCLUSIVE VIEW -->
+    <section class="profile-exclusive" id="profileOnlyView">
+      <div class="card-shell">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+          <div>
+            <h2 style="margin:0; font-size:20px; color:var(--primary-dark);">👤 ព័ត៌មាន Profile ផ្ទាល់ខ្លួន</h2>
+            <div style="font-size:12.5px; color:var(--text-sub);">បង្ហាញតែ Profile ប៉ុណ្ណោះ • អាចកែ Password និងរូប Profile តាមចិត្ត</div>
+          </div>
+          <button class="btn-mini" style="padding:10px 16px; font-size:13px;" onclick="closeProfileOnlyView()">
+            ⬅️ ត្រឡប់ទៅ Web វិញ
+          </button>
+        </div>
+
+        <div class="field-group">
+          <label for="editProfileName">ឈ្មោះ (Name)</label>
+          <input type="text" id="editProfileName" class="input-box" />
+        </div>
+        <div class="field-group">
+          <label for="editProfileGmail">Gmail</label>
+          <input type="email" id="editProfileGmail" class="input-box" />
+        </div>
+        <div class="field-group">
+          <label for="editProfilePassword">ពាក្យសម្ងាត់ (Password)</label>
+          <div class="password-wrap">
+            <input type="password" id="editProfilePassword" class="input-box" />
+            <button type="button" class="btn-eye-toggle" onclick="togglePasswordVisibility('editProfilePassword', this)" title="បង្ហាញ/លាក់ Password">👁️</button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="editProfileAge">អាយុ (Age)</label>
+          <input type="number" id="editProfileAge" class="input-box" min="5" max="100" />
+        </div>
+
+        <div class="field-group">
+          <label>រូប Profile តាមចិត្ត (Emoji ឬរូបភាពពី PC)</label>
+          <div class="avatar-selector" id="editAvatarPicker">
+            <div class="ava-opt" data-val="😎" onclick="chooseEditPreset('😎', this)">😎</div>
+            <div class="ava-opt" data-val="🌟" onclick="chooseEditPreset('🌟', this)">🌟</div>
+            <div class="ava-opt" data-val="🚀" onclick="chooseEditPreset('🚀', this)">🚀</div>
+            <div class="ava-opt" data-val="🌸" onclick="chooseEditPreset('🌸', this)">🌸</div>
+            <div class="ava-opt" data-val="🎮" onclick="chooseEditPreset('🎮', this)">🎮</div>
+            <div class="ava-opt" data-val="🐹" onclick="chooseEditPreset('🐹', this)">🐹</div>
+          </div>
+
+          <div class="custom-avatar-tools">
+            <div class="avatar-preview-badge" id="editAvatarPreview">😎</div>
+            <input
+              type="text"
+              id="editCustomEmoji"
+              class="input-box"
+              style="flex:1; min-width:120px;"
+              placeholder="វាយ Emoji ផ្ទាល់ខ្លួន..."
+              oninput="applyEditCustomEmoji(this.value)"
+            />
+            <input type="file" id="editImageFile" accept="image/*" style="display:none;" onchange="handleAvatarUpload(event, 'edit')" />
+            <button type="button" class="btn-ctrl" onclick="document.getElementById('editImageFile').click()">
+              🖼️ ជ្រើសរូបពី PC
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-gradient" onclick="saveProfileOnlyChanges()">💾 រក្សាទុក Profile</button>
+      </div>
+    </section>
+
+    <!-- MAIN WORKSPACE + RIGHT TIME ANALYTICS -->
+    <div class="workspace-grid" id="workspaceGrid">
+      <main class="card-shell">
+        <nav class="tabs-bar">
+          <button class="tab-item active" id="tabBtn1" onclick="jumpToPage(1)">១. Home</button>
+          <button class="tab-item" id="tabBtn2" onclick="jumpToPage(2)">២. វិភាគម៉ោង</button>
+          <button class="tab-item" id="tabBtn3" onclick="jumpToPage(3)">៣. កាលវិភាគ</button>
+          <button class="tab-item" id="tabBtn4" onclick="jumpToPage(4)">៤. ផ្ញើដំណឹង</button>
+          <button class="tab-item" id="tabBtn5" onclick="jumpToPage(5)">៥. ហាង & សត្វ</button>
+          <button class="tab-item" id="tabBtn6" onclick="jumpToPage(6)">៦. ផែនទី</button>
+          <button class="tab-item" id="tabBtn7" onclick="jumpToPage(7)">៧. របាយការណ៍</button>
+        </nav>
+
+        <div class="alarm-strip" id="alarmBanner">
+          <div style="font-size:13.5px; font-weight:800;" id="alarmBannerText">
+            🔔 ដល់ម៉ោងហើយ! កំពុងលឺសំឡេងរោទ៍...
+          </div>
+          <button class="btn-stop-ring" onclick="stopAlarm()">🔕 បិទសំឡេងរោទ៍</button>
+        </div>
+
+        <!-- PAGE 1 -->
+        <section class="view-page active" id="page1">
+          <div class="hero-box">
+            <div style="font-size:64px;" id="heroPet">🐹</div>
+            <div>
+              <h2 style="margin:0 0 6px; color:var(--primary-dark);" id="welcomeHeading">សួស្តី Rosa!</h2>
+              <p style="margin:0; font-size:13.5px; color:var(--text-sub);">
+                ប្រព័ន្ធវិភាគម៉ោងរថភ្លើង លេងនៅសួនច្បារ កាលវិភាគប្រចាំថ្ងៃ និងផ្ញើដំណឹងគ្រួសារ។
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:16px;">
+            <div class="sub-card" style="text-align:center;">
+              <div style="font-size:12px; color:var(--text-sub);">⭐ ពិន្ទុសរុប</div>
+              <div style="font-size:24px; font-weight:800; color:var(--primary);" id="homePoints">120</div>
+            </div>
+            <div class="sub-card" style="text-align:center;">
+              <div style="font-size:12px; color:var(--text-sub);">🥕 ចំណីសត្វ</div>
+              <div style="font-size:24px; font-weight:800; color:var(--success);" id="homeTreats">3</div>
+            </div>
+            <div class="sub-card" style="text-align:center;">
+              <div style="font-size:12px; color:var(--text-sub);">✅ ការងារសម្រេច</div>
+              <div style="font-size:24px; font-weight:800; color:var(--accent);" id="homeDoneTasks">0 / 5</div>
+            </div>
+          </div>
+
+          <div class="sub-card">
+            <div class="section-title">ជ្រើសរើសមិត្តសត្វចិញ្ចឹមប្រចាំថ្ងៃ:</div>
+            <div class="grid-3">
+              <div class="pet-choice selected" onclick="pickPet('🐹', 'Hamster', this)">
+                <div style="font-size:32px;">🐹</div>
+                <div style="font-weight:700; margin-top:4px;">Hamster</div>
+              </div>
+              <div class="pet-choice" onclick="pickPet('🐶', 'កូនឆ្កែ', this)">
+                <div style="font-size:32px;">🐶</div>
+                <div style="font-weight:700; margin-top:4px;">កូនឆ្កែ</div>
+              </div>
+              <div class="pet-choice" onclick="pickPet('🐱', 'កូនឆ្មា', this)">
+                <div style="font-size:32px;">🐱</div>
+                <div style="font-weight:700; margin-top:4px;">កូនឆ្មា</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 2 -->
+        <section class="view-page" id="page2">
+          <div class="grid-2">
+            <div class="sub-card">
+              <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:700;">
+                <span id="timerTitle">🚆 រថភ្លើងបន្ទាប់ទៅផ្ទះ</span>
+                <span id="timerTag" style="color:var(--success);">កំពុងរាប់ម៉ោង</span>
+              </div>
+              <div class="big-timer-readout" id="clockDisplay">00:10</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="timerProgressBar"></div>
+              </div>
+              <div class="timer-ctrl-row">
+                <button class="btn-ctrl primary" id="pauseResumeBtn" onclick="toggleTimerPause()">⏸️ ផ្អាក</button>
+                <button class="btn-ctrl" onclick="addExtraSeconds(60)">➕ ថែម 1នាទី</button>
+                <button class="btn-ctrl" onclick="resetCurrentTimer()">🔄 ចាប់ផ្តើមឡើងវិញ</button>
+              </div>
+              <div class="grid-2" style="gap:6px;">
+                <button class="btn-ctrl" onclick="setClock('🔔 តេស្តរោទ៍ 10s', 10)">តេស្តរោទ៍ 10s</button>
+                <button class="btn-ctrl" onclick="setClock('🚆 រថភ្លើង 8m', 8 * 60)">រថភ្លើង 8m</button>
+                <button class="btn-ctrl" onclick="setClock('🌳 សួនច្បារ 15m', 15 * 60)">សួនច្បារ 15m</button>
+                <button class="btn-ctrl" onclick="setClock('📚 រៀនមេរៀន 25m', 25 * 60)">រៀន 25m</button>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <div class="section-title">📊 ការវិភាគពេលវេលាលម្អិត (Time Breakdown)</div>
+              <div class="analytics-metric"><span>⏱️ រយៈពេលសរុប:</span><b id="analyticTotalTime">00:10</b></div>
+              <div class="analytics-metric"><span>⏳ ពេលនៅសល់:</span><b id="analyticRemainTime">00:10</b></div>
+              <div class="analytics-metric"><span>📈 ភាគរយនៅសល់:</span><b id="analyticPercent">100%</b></div>
+              <div class="analytics-metric"><span>🎯 ម៉ោងដល់គោលដៅ (ETA):</span><b id="analyticEtaClock" style="color:var(--primary);">--:--:--</b></div>
+              <div class="analytics-metric"><span>🚦 ស្ថានភាព:</span><b id="analyticStatusAdvice" style="color:var(--success);">មានពេលគ្រប់គ្រាន់</b></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 3 -->
+        <section class="view-page" id="page3">
+          <div class="sub-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <div class="section-title" style="margin:0;">📅 កាលវិភាគប្រចាំថ្ងៃ (ធីកគ្រីសដើម្បីទទួល +15 ⭐)</div>
+              <button class="btn-mini" onclick="resetDailyTasks()">🔄 កំណត់ឡើងវិញ</button>
+            </div>
+            <div id="dailyTasksContainer"></div>
+          </div>
+        </section>
+
+        <!-- PAGE 4 -->
+        <section class="view-page" id="page4">
+          <div class="grid-2">
+            <div class="sub-card">
+              <div class="section-title">📩 ផ្ញើដំណឹងរហ័សទៅគ្រួសារ</div>
+              <button class="action-banner-btn bg-blue" onclick="postAlert('🚆 ឡើងរថភ្លើងត្រឡប់ទៅផ្ទះហើយ', 10, 0)">
+                <span>🚆 ឡើងរថភ្លើងហើយ</span><span>+10 ⭐</span>
+              </button>
+              <button class="action-banner-btn bg-green" onclick="postAlert('🌳 កំពុងលេងនៅសួនច្បារ (ដឹងម៉ោងហើយ)', 10, 0)">
+                <span>🌳 លេងនៅសួនច្បារ</span><span>+10 ⭐</span>
+              </button>
+              <button class="action-banner-btn bg-orange" onclick="postAlert('🏠 ដល់ផ្ទះដោយសុវត្ថិភាពហើយ!', 25, 1)">
+                <span>🏠 ដល់ផ្ទះសុវត្ថិភាពហើយ</span><span>+25 ⭐ & +1 🥕</span>
+              </button>
+              <button class="action-banner-btn bg-purple" onclick="postAlert('📚 កំពុងធ្វើកិច្ចការសាលារួចរាល់', 15, 0)">
+                <span>📚 កំពុងរៀនមេរៀន</span><span>+15 ⭐</span>
+              </button>
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <input type="text" id="customAlertMsg" class="input-box" placeholder="សរសេរសារផ្ទាល់ខ្លួន..." />
+                <button class="btn-mini" onclick="sendCustomAlert()">ផ្ញើ</button>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <div class="section-title">🕒 កំណត់ត្រាផ្ញើដំណឹង</div>
+              <div style="max-height:270px; overflow-y:auto;" id="logContainer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 5 -->
+        <section class="view-page" id="page5">
+          <div class="grid-2">
+            <div class="sub-card" style="text-align:center;">
+              <div style="font-size:60px;" id="stagePet">🐹</div>
+              <div style="background:var(--primary-light); padding:10px 12px; border-radius:12px; font-size:13px; margin:10px 0;" id="stageBubble">
+                "សួស្តី! ចិញ្ចឹម និងលេងជាមួយខ្ញុំដើម្បីបង្កើនថាមពល!"
+              </div>
+              <div class="grid-3" style="margin-bottom:12px;">
+                <div class="sub-card" style="padding:10px;">🥕 ចំណី: <b id="uiTreats">3</b></div>
+                <div class="sub-card" style="padding:10px;">⭐ ពិន្ទុ: <b id="uiPoints">120</b></div>
+                <div class="sub-card" style="padding:10px;">🎾 លេង: <b id="uiToys">1</b></div>
+              </div>
+              <button class="btn-gradient" onclick="giveTreat()">
+                🥕 ផ្ដល់ចំណីឱ្យ <span id="uiPetName">Hamster</span> (+10 ⭐)
+              </button>
+            </div>
+
+            <div class="sub-card">
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <div class="section-title" style="margin:0;">🛍️ ហាងសម្ភារៈសត្វ</div>
+                <b style="color:var(--primary);">⭐ <span id="shopPoints">120</span></b>
+              </div>
+              <div class="task-row">
+                <div><b>🥕 ការ៉ុតស្រស់ x2</b><br /><small>បន្ថែមចំណីសត្វ</small></div>
+                <button class="btn-mini" onclick="buyItem('carrot', 30)">ទិញ 30 ⭐</button>
+              </div>
+              <div class="task-row">
+                <div><b>🎾 បាល់លេង</b><br /><small>បន្ថែមប្រដាប់លេង</small></div>
+                <button class="btn-mini" onclick="buyItem('toy', 50)">ទិញ 50 ⭐</button>
+              </div>
+              <div class="task-row">
+                <div><b>👑 មកុដសត្វឆ្លាត</b><br /><small>បន្ថែមពិន្ទុកិត្តិយស +40</small></div>
+                <button class="btn-mini" onclick="buyItem('crown', 60)">ទិញ 60 ⭐</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 6 -->
+        <section class="view-page" id="page6">
+          <div class="grid-2">
+            <div class="sub-card">
+              <div class="section-title">🗺️ ផែនទីដំណើរប្រចាំថ្ងៃ</div>
+              <div class="task-row">🏫 ១. ចេញពីសាលារៀន -> ដើរទៅស្ថានីយ</div>
+              <div class="task-row">🚆 ២. ជិះរថភ្លើង -> ចុច «ឡើងរថភ្លើងហើយ»</div>
+              <div class="task-row">🌳 ៣. សួនច្បារទល់មុខផ្ទះ -> លេងតាមម៉ោង</div>
+              <div class="task-row">🏠 ៤. ត្រឡប់ដល់ផ្ទះ -> ញ៉ាំបាយល្ងាចទាន់ពេល</div>
+            </div>
+
+            <div class="sub-card">
+              <div class="section-title">⏱️ កំណត់ម៉ោងរាប់ថយក្រោយផ្ទាល់ខ្លួន</div>
+              <div style="display:flex; gap:10px; margin-bottom:14px;">
+                <input type="number" id="customMinutes" class="input-box" min="1" max="180" value="5" />
+                <button class="btn-mini" style="padding:0 16px;" onclick="applyCustomMinutes()">ចាប់ផ្តើម</button>
+              </div>
+              <div class="section-title">🧮 គណនាម៉ោងបូកបន្ថែម</div>
+              <div style="display:flex; gap:8px;">
+                <input type="number" id="calcAddMins" class="input-box" min="1" max="600" value="20" />
+                <button class="btn-ctrl" onclick="calculateFutureTime()">គណនាម៉ោង</button>
+              </div>
+              <div id="calcFutureResult" style="margin-top:8px; font-size:13px; font-weight:700; color:var(--primary);"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PAGE 7 -->
+        <section class="view-page" id="page7">
+          <div class="grid-2">
+            <div class="sub-card">
+              <div class="section-title">📈 របាយការណ៍វិភាគសកម្មភាព</div>
+              <div class="bar-chart-row">
+                <div style="display:flex; justify-content:space-between;"><span>ការគ្រប់គ្រងម៉ោងទាន់ពេល</span><b id="repTimeScore">85%</b></div>
+                <div class="bar-bg"><div class="bar-val" id="barTimeScore" style="width:85%;"></div></div>
+              </div>
+              <div class="bar-chart-row">
+                <div style="display:flex; justify-content:space-between;"><span>ការផ្ញើដំណឹងគ្រួសារ</span><b id="repAlertScore">40%</b></div>
+                <div class="bar-bg"><div class="bar-val" id="barAlertScore" style="width:40%; background:#059669;"></div></div>
+              </div>
+              <div class="bar-chart-row">
+                <div style="display:flex; justify-content:space-between;"><span>ការថែទាំសត្វចិញ្ចឹម</span><b id="repPetScore">70%</b></div>
+                <div class="bar-bg"><div class="bar-val" id="barPetScore" style="width:70%; background:#ec4899;"></div></div>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <div class="section-title">🛠️ ឧបករណ៍គ្រប់គ្រងទិន្នន័យ (JSON & Accounts)</div>
+              <input type="file" id="importJsonFileInput" accept=".json,application/json" style="display:none;" onchange="handleImportJsonFile(event)" />
+              <div class="grid-2" style="gap:8px; margin-bottom:12px;">
+                <button class="btn-ctrl" onclick="logAccountsJsonToConsole('Manual Console JSON')">🖨️ Console JSON</button>
+                <button class="btn-ctrl" onclick="exportAccountsJsonFile()">📥 Export JSON</button>
+                <button class="btn-ctrl" onclick="triggerImportJsonPicker()">📤 Import JSON</button>
+                <button class="btn-ctrl" style="color:var(--danger);" onclick="resetDefaultAccounts()">🔄 Reset ដើម</button>
+              </div>
+              <div style="font-size:12px; font-weight:700; margin-bottom:6px;">👥 គណនីទាំងអស់ (<span id="userCount">1</span>):</div>
+              <div id="bottomUsersList" style="max-height:140px; overflow-y:auto;"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="pager-bar">
+          <button class="btn-nav-step prev" id="prevPageBtn" onclick="stepPage(-1)" disabled>⬅️ ទំព័រមុន</button>
+          <span style="font-size:13px; font-weight:700; color:var(--text-sub);" id="pageCounterLabel">ទំព័រទី 1 / 7</span>
+          <button class="btn-nav-step next" id="nextPageBtn" onclick="stepPage(1)">ទំព័របន្ទាប់ ➡️</button>
+        </div>
+      </main>
+
+      <aside class="card-shell">
+        <div class="section-title">⏱️ ផ្ទាំងវិភាគម៉ោងរហ័ស (Live)</div>
+        <div style="text-align:center; background:var(--primary-light); border-radius:16px; padding:12px; margin-bottom:12px;">
+          <div style="font-size:12px; font-weight:700; color:var(--primary-dark);" id="sideTimerLabel">🚆 រថភ្លើងបន្ទាប់ទៅផ្ទះ</div>
+          <div style="font-size:32px; font-weight:800; color:var(--primary);" id="sideClockDisplay">00:10</div>
+          <div style="font-size:11.5px; color:var(--text-sub);" id="sideEtaLabel">ETA: --:--</div>
+        </div>
+
+        <div class="grid-2" style="gap:6px; margin-bottom:14px;">
+          <button class="btn-ctrl primary" onclick="toggleTimerPause()">⏯️ ផ្អាក/បន្ត</button>
+          <button class="btn-ctrl" onclick="jumpToPage(2)">📊 វិភាគលម្អិត</button>
+        </div>
+
+        <div class="section-title">🧰 ឧបករណ៍ប្រើរហ័ស (Quick Tools)</div>
+        <div style="display:flex; flex-direction:column; gap:7px;">
+          <button class="btn-ctrl" style="text-align:left;" onclick="postAlert('🚆 ឡើងរថភ្លើងហើយ', 10, 0)">🚆 ផ្ញើដំណឹង: ឡើងរថភ្លើង (+10⭐)</button>
+          <button class="btn-ctrl" style="text-align:left;" onclick="postAlert('🏠 ដល់ផ្ទះសុវត្ថិភាពហើយ!', 25, 1)">🏠 ផ្ញើដំណឹង: ដល់ផ្ទះ (+25⭐)</button>
+          <button class="btn-ctrl" style="text-align:left;" onclick="giveTreat()">🥕 ផ្ដល់ចំណីសត្វចិញ្ចឹម (+10⭐)</button>
+          <button class="btn-ctrl" style="text-align:left;" onclick="jumpToPage(3)">📅 មើលកាលវិភាគប្រចាំថ្ងៃ</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "petpal_live_match_password_v1";
+    const THEME_KEY = "petpal_theme_mode_v1";
+
+    const DEFAULT_TASKS = [
+      { id: "t1", time: "04:00 PM", title: "🏫 ចេញពីសាលារៀន និងរៀបចំកាតាប", done: false },
+      { id: "t2", time: "04:15 PM", title: "🚆 ជិះរថភ្លើងត្រឡប់ទៅផ្ទះ", done: false },
+      { id: "t3", time: "04:45 PM", title: "🌳 លេងនៅសួនច្បារទល់មុខផ្ទះ (15 នាទី)", done: false },
+      { id: "t4", time: "05:30 PM", title: "🍽️ ញ៉ាំបាយល្ងាចជាមួយគ្រួសារ", done: false },
+      { id: "t5", time: "07:00 PM", title: "📚 រៀនមេរៀន និងធ្វើកិច្ចការសាលា", done: false }
+    ];
+
+    function createDefaultUsers() {
+      return [
+        {
+          id: "u_rosa",
+          name: "Rosa",
+          email: "rosa@gmail.com",
+          password: "123456",
+          age: 11,
+          avatar: "😎",
+          petName: "Hamster",
+          treats: 3,
+          points: 120,
+          toys: 1,
+          history: [],
+          tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS))
+        }
+      ];
+    }
+
+    let users = createDefaultUsers();
+    let activeUserId = null;
+    let isLoggedIn = false;
+    let isProfileOnlyView = false;
+    let regAvatar = "😎";
+    let editAvatar = "😎";
+
+    function updatePasswordMatchStatus() {
+      const passVal = document.getElementById("regPassword").value;
+      const confirmVal = document.getElementById("regConfirmPassword").value;
+      const msgEl = document.getElementById("regPasswordMatchMsg");
+      if (!msgEl) return;
+
+      if (!confirmVal) {
+        msgEl.textContent = "";
+        msgEl.className = "match-status-msg";
+        return;
+      }
+
+      if (passVal === confirmVal) {
+        msgEl.textContent = "✅ Password ដូចគ្នា";
+        msgEl.className = "match-status-msg match-ok";
+      } else {
+        msgEl.textContent = "❌ Password មិនដូចគ្នាទេ";
+        msgEl.className = "match-status-msg match-err";
+      }
+    }
+
+    function switchAuthMode(mode) {
+      const showRegister = mode === "register";
+      document.getElementById("loginView").classList.toggle("active", !showRegister);
+      document.getElementById("registerView").classList.toggle("active", showRegister);
+      if (showRegister) {
+        toggleResetPasswordPanel(false);
+        updatePasswordMatchStatus();
+      }
+    }
+
+    function togglePasswordVisibility(inputId, btnEl) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      btnEl.textContent = show ? "🙈" : "👁️";
+    }
+
+    function toggleResetPasswordPanel(forceState) {
+      const panel = document.getElementById("resetPasswordPanel");
+      const shouldOpen = typeof forceState === "boolean" ? forceState : !panel.classList.contains("open");
+      panel.classList.toggle("open", shouldOpen);
+      if (shouldOpen) {
+        const currentLoginEmail = document.getElementById("loginGmailInput").value.trim();
+        if (currentLoginEmail) {
+          document.getElementById("resetGmailInput").value = currentLoginEmail;
+        }
+        document.getElementById("resetNewPasswordInput").focus();
+      }
+    }
+
+    function confirmResetPassword() {
+      const emailVal = document.getElementById("resetGmailInput").value.trim().toLowerCase();
+      const newPassVal = document.getElementById("resetNewPasswordInput").value;
+
+      if (!emailVal || !emailVal.includes("@")) {
+        alert("សូមបញ្ចូលអាសយដ្ឋាន Gmail ឱ្យបានត្រឹមត្រូវ!");
+        return;
+      }
+      if (!newPassVal || newPassVal.length < 4) {
+        alert("Password ថ្មីត្រូវមានយ៉ាងតិច 4 តួអក្សរ!");
+        return;
+      }
+
+      const found = users.find((u) => u.email.toLowerCase() === emailVal);
+      if (!found) {
+        alert("❌ រកមិនឃើញគណនី Gmail នេះទេ!");
+        return;
+      }
+
+      found.password = newPassVal;
+      saveUsersToStorage(`Reset Password (${found.email})`);
+      document.getElementById("loginGmailInput").value = found.email;
+      document.getElementById("loginPasswordInput").value = newPassVal;
+      document.getElementById("resetNewPasswordInput").value = "";
+      toggleResetPasswordPanel(false);
+      alert(`✅ បាន Reset Password សម្រាប់ «${found.email}» រួចរាល់! ឥឡូវអាចចុច Log in with Gmail បាន។`);
+    }
+
+    function applyThemeMode(mode) {
+      const isDark = mode === "dark";
+      document.body.classList.toggle("dark-mode", isDark);
+      const btn = document.getElementById("themeToggleBtn");
+      if (btn) {
+        btn.textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+      }
+      try {
+        localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+      } catch (e) {}
+    }
+
+    function toggleThemeMode() {
+      const currentlyDark = document.body.classList.contains("dark-mode");
+      applyThemeMode(currentlyDark ? "light" : "dark");
+    }
+
+    function renderAvatarHtml(avatarVal, imgClass = "") {
+      if (typeof avatarVal === "string" && avatarVal.startsWith("data:image/")) {
+        return `<img src="${avatarVal}" alt="Avatar" class="${imgClass}" />`;
+      }
+      return avatarVal || "😎";
+    }
+
+    function updatePreviewBox(boxId, avatarVal) {
+      document.getElementById(boxId).innerHTML = renderAvatarHtml(avatarVal);
+    }
+
+    function chooseRegPreset(val, el) {
+      regAvatar = val;
+      document.getElementById("regCustomEmoji").value = "";
+      document.querySelectorAll("#regAvatarPicker .ava-opt").forEach((t) => t.classList.remove("active"));
+      el.classList.add("active");
+      updatePreviewBox("regAvatarPreview", regAvatar);
+    }
+
+    function applyRegCustomEmoji(val) {
+      const clean = val.trim();
+      if (!clean) return;
+      regAvatar = clean;
+      document.querySelectorAll("#regAvatarPicker .ava-opt").forEach((t) => t.classList.remove("active"));
+      updatePreviewBox("regAvatarPreview", regAvatar);
+    }
+
+    function chooseEditPreset(val, el) {
+      editAvatar = val;
+      document.getElementById("editCustomEmoji").value = "";
+      document.querySelectorAll("#editAvatarPicker .ava-opt").forEach((t) => t.classList.remove("active"));
+      el.classList.add("active");
+      updatePreviewBox("editAvatarPreview", editAvatar);
+    }
+
+    function applyEditCustomEmoji(val) {
+      const clean = val.trim();
+      if (!clean) return;
+      editAvatar = clean;
+      document.querySelectorAll("#editAvatarPicker .ava-opt").forEach((t) => t.classList.remove("active"));
+      updatePreviewBox("editAvatarPreview", editAvatar);
+    }
+
+    function handleAvatarUpload(event, target) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = String(e.target.result || "");
+        if (!dataUrl.startsWith("data:image/")) return;
+        if (target === "reg") {
+          regAvatar = dataUrl;
+          document.querySelectorAll("#regAvatarPicker .ava-opt").forEach((t) => t.classList.remove("active"));
+          updatePreviewBox("regAvatarPreview", regAvatar);
+        } else {
+          editAvatar = dataUrl;
+          document.querySelectorAll("#editAvatarPicker .ava-opt").forEach((t) => t.classList.remove("active"));
+          updatePreviewBox("editAvatarPreview", editAvatar);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadUsersFromStorage() {
+      try {
+        const savedTheme = localStorage.getItem(THEME_KEY);
+        if (savedTheme === "dark" || savedTheme === "light") {
+          applyThemeMode(savedTheme);
+        }
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            users = parsed.map((u) => ({
+              ...u,
+              password: u.password ? String(u.password) : "123456",
+              tasks: Array.isArray(u.tasks) && u.tasks.length > 0 ? u.tasks : JSON.parse(JSON.stringify(DEFAULT_TASKS))
+            }));
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveUsersToStorage(reason = "Save") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+      } catch (e) {}
+      console.group(`[PetPal Pro] ${reason}`);
+      console.log(JSON.stringify({ reason, activeUserId, users }, null, 2));
+      console.groupEnd();
+    }
+
+    function logAccountsJsonToConsole(reason = "Manual Console JSON") {
+      console.group(`[PetPal Pro] ${reason}`);
+      console.log(JSON.stringify({ activeUserId, users }, null, 2));
+      console.groupEnd();
+    }
+
+    function exportAccountsJsonFile() {
+      const blob = new Blob([JSON.stringify({ app: "PetPal Express Pro", users }, null, 2)], {
+        type: "application/json;charset=utf-8"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "petpal-pro-backup.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function triggerImportJsonPicker() {
+      const inp = document.getElementById("importJsonFileInput");
+      inp.value = "";
+      inp.click();
+    }
+
+    function handleImportJsonFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ""));
+          const list = Array.isArray(parsed) ? parsed : parsed?.users;
+          if (!Array.isArray(list) || list.length === 0) {
+            alert("❌ ឯកសារ JSON មិនត្រឹមត្រូវ!");
+            return;
+          }
+          users = list.map((u, idx) => ({
+            id: String(u.id || `u_${Date.now()}_${idx}`),
+            name: String(u.name || "User"),
+            email: String(u.email || "user@gmail.com"),
+            password: String(u.password || "123456"),
+            age: Number(u.age) || 11,
+            avatar: String(u.avatar || "😎"),
+            petName: String(u.petName || "Hamster"),
+            treats: Number(u.treats) || 3,
+            points: Number(u.points) || 100,
+            toys: Number(u.toys) || 1,
+            history: Array.isArray(u.history) ? u.history : [],
+            tasks: Array.isArray(u.tasks) ? u.tasks : JSON.parse(JSON.stringify(DEFAULT_TASKS))
+          }));
+          activeUserId = users[0].id;
+          saveUsersToStorage("Import JSON");
+          renderGateSavedAccounts();
+          renderBottomUsers();
+          syncActiveUserUI();
+          alert("✅ នាំចូលទិន្នន័យ JSON រួចរាល់!");
+        } catch (err) {
+          alert("❌ Error: " + err.message);
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function resetDefaultAccounts() {
+      if (!confirm("តើអ្នកចង់ Reset ទិន្នន័យដើមវិញមែនទេ?")) return;
+      users = createDefaultUsers();
+      activeUserId = users[0].id;
+      saveUsersToStorage("Reset Default");
+      renderGateSavedAccounts();
+      renderBottomUsers();
+      syncActiveUserUI();
+      alert("✅ បាន Reset ទិន្នន័យដើមរួចរាល់!");
+    }
+
+    function renderGateSavedAccounts() {
+      document.getElementById("gateSavedAccounts").innerHTML = users
+        .map(
+          (u) => `
+          <div class="quick-list-item">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <div class="mini-ava-thumb">${renderAvatarHtml(u.avatar)}</div>
+              <div style="min-width:0;">
+                <b>${u.name}</b> (${u.age} ឆ្នាំ)<br />
+                <small>${u.email}</small>
+              </div>
+            </div>
+            <button class="btn-mini" onclick="prefillLoginEmail('${u.email}')">ជ្រើស Gmail</button>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function prefillLoginEmail(email) {
+      document.getElementById("loginGmailInput").value = email;
+      document.getElementById("resetGmailInput").value = email;
+      document.getElementById("loginPasswordInput").focus();
+    }
+
+    function loginWithGmailInput() {
+      const emailVal = document.getElementById("loginGmailInput").value.trim().toLowerCase();
+      const passVal = document.getElementById("loginPasswordInput").value;
+
+      if (!emailVal || !emailVal.includes("@")) {
+        alert("សូមបញ្ចូលអាសយដ្ឋាន Gmail ឱ្យបានត្រឹមត្រូវ!");
+        return;
+      }
+      if (!passVal) {
+        alert("សូមបញ្ចូល Password របស់អ្នក!");
+        return;
+      }
+
+      const found = users.find((u) => u.email.toLowerCase() === emailVal);
+      if (!found) {
+        alert("❌ រកមិនឃើញគណនី Gmail នេះទេ! ចុច «Create Account» ដើម្បីបង្កើតថ្មី។");
+        return;
+      }
+
+      if (found.password !== passVal) {
+        alert("❌ Password មិនត្រឹមត្រូវទេ! អាចចុច «Reset Password» ដើម្បីកំណត់ថ្មី។");
+        return;
+      }
+
+      document.getElementById("loginPasswordInput").value = "";
+      enterWebAsUser(found.id);
+    }
+
+    function createAccountAndEnterWeb() {
+      const nameVal = document.getElementById("regName").value.trim();
+      const emailVal = document.getElementById("regGmail").value.trim().toLowerCase();
+      const passVal = document.getElementById("regPassword").value;
+      const confirmPassVal = document.getElementById("regConfirmPassword").value;
+      const ageVal = parseInt(document.getElementById("regAge").value, 10);
+
+      if (!nameVal || !emailVal || !emailVal.includes("@") || !passVal || !confirmPassVal || !ageVal) {
+        alert("សូមបំពេញ ឈ្មោះ Gmail Password បញ្ជាក់ Password និងអាយុ ឱ្យបានគ្រប់គ្រាន់!");
+        return;
+      }
+
+      if (passVal.length < 4) {
+        alert("Password ត្រូវមានយ៉ាងតិច 4 តួអក្សរ!");
+        return;
+      }
+
+      if (passVal !== confirmPassVal) {
+        updatePasswordMatchStatus();
+        alert("❌ Password និង Confirm Password មិនដូចគ្នាទេ! សូមពិនិត្យម្ដងទៀត។");
+        return;
+      }
+
+      const existing = users.find((u) => u.email.toLowerCase() === emailVal);
+      if (existing) {
+        alert("❌ Gmail នេះមានគណនីរួចហើយ! សូមប្ដូរទៅ «Log in»។");
+        return;
+      }
+
+      const newUser = {
+        id: "u_" + Date.now(),
+        name: nameVal,
+        email: emailVal,
+        password: passVal,
+        age: ageVal,
+        avatar: regAvatar,
+        petName: "Hamster",
+        treats: 3,
+        points: 100,
+        toys: 1,
+        history: [],
+        tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS))
+      };
+
+      document.getElementById("regPassword").value = "";
+      document.getElementById("regConfirmPassword").value = "";
+      updatePasswordMatchStatus();
+      users.unshift(newUser);
+      saveUsersToStorage("Create Account");
+      enterWebAsUser(newUser.id);
+    }
+
+    function enterWebAsUser(userId) {
+      activeUserId = userId;
+      isLoggedIn = true;
+      isProfileOnlyView = false;
+      ensureAudioContext();
+
+      document.getElementById("authGate").classList.add("hidden");
+      document.getElementById("mainWebApp").classList.add("active");
+      document.getElementById("profileOnlyView").classList.remove("active");
+      document.getElementById("workspaceGrid").classList.remove("hidden-for-profile");
+
+      renderBottomUsers();
+      syncActiveUserUI();
+    }
+
+    function logoutToAuthGate() {
+      stopAlarm();
+      isLoggedIn = false;
+      document.getElementById("loginPasswordInput").value = "";
+      document.getElementById("mainWebApp").classList.remove("active");
+      document.getElementById("authGate").classList.remove("hidden");
+      switchAuthMode("login");
+      renderGateSavedAccounts();
+    }
+
+    function openProfileOnlyView() {
+      const u = getActiveUser();
+      isProfileOnlyView = true;
+      editAvatar = u.avatar;
+      document.getElementById("editProfileName").value = u.name;
+      document.getElementById("editProfileGmail").value = u.email;
+      document.getElementById("editProfilePassword").value = u.password || "";
+      document.getElementById("editProfileAge").value = u.age;
+      document.getElementById("editCustomEmoji").value =
+        typeof u.avatar === "string" && !u.avatar.startsWith("data:image/") ? u.avatar : "";
+      updatePreviewBox("editAvatarPreview", editAvatar);
+      document.querySelectorAll("#editAvatarPicker .ava-opt").forEach((t) => {
+        t.classList.toggle("active", t.getAttribute("data-val") === u.avatar);
+      });
+      document.getElementById("workspaceGrid").classList.add("hidden-for-profile");
+      document.getElementById("profileOnlyView").classList.add("active");
+    }
+
+    function closeProfileOnlyView() {
+      isProfileOnlyView = false;
+      document.getElementById("profileOnlyView").classList.remove("active");
+      document.getElementById("workspaceGrid").classList.remove("hidden-for-profile");
+    }
+
+    function saveProfileOnlyChanges() {
+      const u = getActiveUser();
+      const nameVal = document.getElementById("editProfileName").value.trim();
+      const emailVal = document.getElementById("editProfileGmail").value.trim().toLowerCase();
+      const passVal = document.getElementById("editProfilePassword").value;
+      const ageVal = parseInt(document.getElementById("editProfileAge").value, 10);
+
+      if (!nameVal || !emailVal || !emailVal.includes("@") || !passVal || !ageVal) {
+        alert("សូមបំពេញព័ត៌មាន និង Password ឱ្យបានត្រឹមត្រូវ!");
+        return;
+      }
+
+      if (passVal.length < 4) {
+        alert("Password ត្រូវមានយ៉ាងតិច 4 តួអក្សរ!");
+        return;
+      }
+
+      u.name = nameVal;
+      u.email = emailVal;
+      u.password = passVal;
+      u.age = ageVal;
+      u.avatar = editAvatar;
+      saveUsersToStorage("Save Profile");
+      renderBottomUsers();
+      syncActiveUserUI();
+      alert("✅ បានរក្សាទុក Profile និង Password រួចរាល់!");
+    }
+
+    function getActiveUser() {
+      return users.find((u) => u.id === activeUserId) || users[0];
+    }
+
+    function renderBottomUsers() {
+      document.getElementById("userCount").textContent = users.length;
+      document.getElementById("bottomUsersList").innerHTML = users
+        .map(
+          (u) => `
+          <div class="quick-list-item">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <div class="mini-ava-thumb">${renderAvatarHtml(u.avatar)}</div>
+              <div style="min-width:0;"><b>${u.name}</b> (${u.age} ឆ្នាំ) • <small>${u.email}</small></div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button class="btn-mini" onclick="enterWebAsUser('${u.id}')">ចូល</button>
+              ${users.length > 1 ? `<button class="btn-mini danger" onclick="deleteUser('${u.id}')">លុប</button>` : ""}
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function deleteUser(uid) {
+      if (users.length <= 1 || !confirm("លុបគណនីនេះ?")) return;
+      users = users.filter((u) => u.id !== uid);
+      if (activeUserId === uid) activeUserId = users[0].id;
+      saveUsersToStorage("Delete User");
+      renderBottomUsers();
+      syncActiveUserUI();
+    }
+
+    function syncActiveUserUI() {
+      const u = getActiveUser();
+      document.getElementById("headerAvatar").innerHTML = renderAvatarHtml(u.avatar);
+      document.getElementById("headerUserInfo").textContent = `${u.name} (${u.age} ឆ្នាំ)`;
+      document.getElementById("headerGmailInfo").textContent = u.email;
+      document.getElementById("stagePet").textContent = u.petName === "Hamster" ? "🐹" : u.petName === "កូនឆ្កែ" ? "🐶" : "🐱";
+      document.getElementById("uiPetName").textContent = u.petName;
+      document.getElementById("welcomeHeading").textContent = `សួស្តី ${u.name}!`;
+
+      document.getElementById("homePoints").textContent = u.points;
+      document.getElementById("homeTreats").textContent = u.treats;
+      document.getElementById("uiTreats").textContent = u.treats;
+      document.getElementById("uiPoints").textContent = u.points;
+      document.getElementById("uiToys").textContent = u.toys;
+      document.getElementById("shopPoints").textContent = u.points;
+
+      const doneCount = u.tasks.filter((t) => t.done).length;
+      document.getElementById("homeDoneTasks").textContent = `${doneCount} / ${u.tasks.length}`;
+
+      document.getElementById("dailyTasksContainer").innerHTML = u.tasks
+        .map(
+          (t) => `
+          <div class="task-row ${t.done ? "done" : ""}">
+            <div><b>[${t.time}]</b> ${t.title}</div>
+            <button class="btn-mini" onclick="toggleTaskDone('${t.id}')">${t.done ? "✅ រួចរាល់" : "ធីកគ្រីស"}</button>
+          </div>
+        `
+        )
+        .join("");
+
+      const logEl = document.getElementById("logContainer");
+      logEl.innerHTML =
+        !u.history || u.history.length === 0
+          ? `<div class="task-row"><span>មិនទាន់មានកំណត់ត្រានៅឡើយ។</span><span>--:--</span></div>`
+          : u.history.map((h) => `<div class="task-row"><span>${h.msg}</span><b>${h.now}</b></div>`).join("");
+
+      const alertPct = Math.min(100, u.history.length * 20);
+      const petPct = Math.min(100, (u.treats + u.toys) * 15);
+      document.getElementById("repAlertScore").textContent = alertPct + "%";
+      document.getElementById("barAlertScore").style.width = alertPct + "%";
+      document.getElementById("repPetScore").textContent = petPct + "%";
+      document.getElementById("barPetScore").style.width = petPct + "%";
+    }
+
+    function toggleTaskDone(taskId) {
+      const u = getActiveUser();
+      const task = u.tasks.find((t) => t.id === taskId);
+      if (!task) return;
+      task.done = !task.done;
+      if (task.done) u.points += 15;
+      saveUsersToStorage("Toggle Task");
+      syncActiveUserUI();
+    }
+
+    function resetDailyTasks() {
+      const u = getActiveUser();
+      u.tasks.forEach((t) => (t.done = false));
+      saveUsersToStorage("Reset Tasks");
+      syncActiveUserUI();
+    }
+
+    let currentPage = 1;
+    const totalPages = 7;
+
+    function jumpToPage(targetPage) {
+      if (targetPage < 1 || targetPage > totalPages) return;
+      ensureAudioContext();
+      document.getElementById("page" + currentPage).classList.remove("active");
+      document.getElementById("tabBtn" + currentPage).classList.remove("active");
+
+      currentPage = targetPage;
+      document.getElementById("page" + currentPage).classList.add("active");
+      document.getElementById("tabBtn" + currentPage).classList.add("active");
+
+      document.getElementById("prevPageBtn").disabled = currentPage === 1;
+      document.getElementById("nextPageBtn").disabled = currentPage === totalPages;
+      document.getElementById("pageCounterLabel").textContent = `ទំព័រទី ${currentPage} / ${totalPages}`;
+    }
+
+    function stepPage(delta) {
+      jumpToPage(currentPage + delta);
+    }
+
+    let totalDuration = 10;
+    let timeLeft = 10;
+    let isTimerPaused = false;
+    let audioEnabled = true;
+    let audioCtx = null;
+    let alarmIntervalId = null;
+    let isAlarmRinging = false;
+
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function setClock(title, secs) {
+      ensureAudioContext();
+      stopAlarm();
+      totalDuration = secs;
+      timeLeft = secs;
+      isTimerPaused = false;
+      document.getElementById("pauseResumeBtn").textContent = "⏸️ ផ្អាក";
+      document.getElementById("timerTitle").textContent = title;
+      document.getElementById("sideTimerLabel").textContent = title;
+      drawClock();
+    }
+
+    function toggleTimerPause() {
+      isTimerPaused = !isTimerPaused;
+      document.getElementById("pauseResumeBtn").textContent = isTimerPaused ? "▶️ បន្ត" : "⏸️ ផ្អាក";
+      drawClock();
+    }
+
+    function addExtraSeconds(sec) {
+      stopAlarm();
+      totalDuration += sec;
+      timeLeft += sec;
+      drawClock();
+    }
+
+    function resetCurrentTimer() {
+      stopAlarm();
+      timeLeft = totalDuration;
+      isTimerPaused = false;
+      document.getElementById("pauseResumeBtn").textContent = "⏸️ ផ្អាក";
+      drawClock();
+    }
+
+    function applyCustomMinutes() {
+      const val = parseInt(document.getElementById("customMinutes").value, 10);
+      if (!val || val < 1) return;
+      setClock(`⏱️ ម៉ោងផ្ទាល់ខ្លួន (${val} នាទី)`, val * 60);
+      jumpToPage(2);
+    }
+
+    function calculateFutureTime() {
+      const addMins = parseInt(document.getElementById("calcAddMins").value, 10) || 0;
+      const target = new Date(Date.now() + addMins * 60000);
+      document.getElementById("calcFutureResult").textContent =
+        `🎯 រយៈពេល ${addMins} នាទីទៀត នឹងត្រូវនឹងម៉ោង៖ ${target.toLocaleTimeString()}`;
+    }
+
+    function drawClock() {
+      const formatted = formatMMSS(timeLeft);
+      const numEl = document.getElementById("clockDisplay");
+      const sideEl = document.getElementById("sideClockDisplay");
+      const tagEl = document.getElementById("timerTag");
+
+      numEl.textContent = formatted;
+      sideEl.textContent = formatted;
+
+      const pct = totalDuration > 0 ? Math.round((timeLeft / totalDuration) * 100) : 0;
+      document.getElementById("timerProgressBar").style.width = pct + "%";
+      document.getElementById("analyticTotalTime").textContent = formatMMSS(totalDuration);
+      document.getElementById("analyticRemainTime").textContent = formatted;
+      document.getElementById("analyticPercent").textContent = pct + "%";
+
+      const etaStr = new Date(Date.now() + timeLeft * 1000).toLocaleTimeString();
+      document.getElementById("analyticEtaClock").textContent = etaStr;
+      document.getElementById("sideEtaLabel").textContent = `ETA: ${etaStr}`;
+
+      const adviceEl = document.getElementById("analyticStatusAdvice");
+      if (timeLeft === 0) {
+        numEl.classList.add("urgent");
+        tagEl.textContent = "ដល់ម៉ោងហើយ!";
+        tagEl.style.color = "var(--danger)";
+        adviceEl.textContent = "🔔 ដល់ម៉ោងកំណត់ហើយ!";
+        adviceEl.style.color = "var(--danger)";
+      } else if (timeLeft <= 15) {
+        numEl.classList.add("urgent");
+        tagEl.textContent = "ជិតដល់ម៉ោង!";
+        tagEl.style.color = "var(--danger)";
+        adviceEl.textContent = "⚠️ ប្រញាប់រៀបចំខ្លួន!";
+        adviceEl.style.color = "var(--warning)";
+      } else {
+        numEl.classList.remove("urgent");
+        tagEl.textContent = isTimerPaused ? "បានផ្អាក" : "កំពុងរាប់ម៉ោង";
+        tagEl.style.color = "var(--success)";
+        adviceEl.textContent = "✅ មានពេលគ្រប់គ្រាន់";
+        adviceEl.style.color = "var(--success)";
+      }
+    }
+
+    function ensureAudioContext() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById("soundBtn");
+      btn.textContent = audioEnabled ? "🔊 សំឡេង: បើក" : "🔇 សំឡេង: បិទ";
+      btn.className = audioEnabled ? "pill-btn sound-on" : "pill-btn sound-off";
+      if (!audioEnabled) stopAlarm();
+      else ensureAudioContext();
+    }
+
+    function playRingTone() {
+      if (!audioEnabled) return;
+      ensureAudioContext();
+      [659.25, 783.99, 987.77].forEach((freq, i) => {
+        const t = audioCtx.currentTime + i * 0.16;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.16);
+      });
+    }
+
+    function startAlarm() {
+      if (isAlarmRinging || !isLoggedIn || isProfileOnlyView) return;
+      const u = getActiveUser();
+      isAlarmRinging = true;
+      document.getElementById("alarmBanner").classList.add("ringing");
+      document.getElementById("alarmBannerText").textContent =
+        `🔔 ដល់ម៉ោង «${document.getElementById("timerTitle").textContent}» ហើយ ${u.name}!`;
+      playRingTone();
+      alarmIntervalId = setInterval(playRingTone, 1200);
+    }
+
+    function stopAlarm() {
+      isAlarmRinging = false;
+      if (alarmIntervalId) {
+        clearInterval(alarmIntervalId);
+        alarmIntervalId = null;
+      }
+      document.getElementById("alarmBanner").classList.remove("ringing");
+    }
+
+    function pickPet(emoji, name, el) {
+      const u = getActiveUser();
+      u.petName = name;
+      document.getElementById("heroPet").textContent = emoji;
+      saveUsersToStorage("Pick Pet");
+      document.querySelectorAll(".pet-choice").forEach((c) => c.classList.remove("selected"));
+      el.classList.add("selected");
+      syncActiveUserUI();
+    }
+
+    function giveTreat() {
+      const u = getActiveUser();
+      if (u.treats > 0) {
+        u.treats--;
+        u.points += 10;
+        saveUsersToStorage("Feed Pet");
+        syncActiveUserUI();
+        document.getElementById("stageBubble").textContent = `"ញ៉ាំៗ! ${u.petName} សប្បាយចិត្តណាស់!"`;
+      } else {
+        alert("អស់ចំណីហើយ! សូមទិញបន្ថែមនៅក្នុងហាង។");
+      }
+    }
+
+    function postAlert(msg, pts, treats) {
+      const u = getActiveUser();
+      const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      u.points += pts;
+      u.treats += treats;
+      u.history.unshift({ msg, now });
+      saveUsersToStorage("Post Alert");
+      syncActiveUserUI();
+      alert(`✅ បានផ្ញើដំណឹង (${now}): ${msg}`);
+    }
+
+    function sendCustomAlert() {
+      const inp = document.getElementById("customAlertMsg");
+      const txt = inp.value.trim();
+      if (!txt) return;
+      inp.value = "";
+      postAlert("💬 " + txt, 10, 0);
+    }
+
+    function buyItem(type, cost) {
+      const u = getActiveUser();
+      if (u.points < cost) {
+        alert("ពិន្ទុមិនទាន់គ្រប់គ្រាន់ទេ!");
+        return;
+      }
+      u.points -= cost;
+      if (type === "carrot") u.treats += 2;
+      if (type === "toy") u.toys += 1;
+      if (type === "crown") u.points += 40;
+      saveUsersToStorage("Buy Item");
+      syncActiveUserUI();
+      alert("🎉 ទិញបានជោគជ័យ!");
+    }
+
+    setInterval(() => {
+      document.getElementById("liveRealClock").textContent =
+        "🕒 ម៉ោងបច្ចុប្បន្ន: " + new Date().toLocaleTimeString();
+
+      if (!isTimerPaused && timeLeft > 0) {
+        timeLeft--;
+        drawClock();
+        if (timeLeft === 0) {
+          startAlarm();
+        }
+      }
+    }, 1000);
+
+    loadUsersFromStorage();
+    renderGateSavedAccounts();
+    updatePreviewBox("regAvatarPreview", regAvatar);
+    updatePasswordMatchStatus();
+    drawClock();
+  </script>
+</body>
+</html>
